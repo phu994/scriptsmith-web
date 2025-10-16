@@ -2,50 +2,65 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>ScriptSmith AI</title>
+  <title>ScriptSmith AI – Enhanced</title>
   <style>
     body { font-family: sans-serif; max-width: 700px; margin: 40px auto; }
-    textarea, input { width: 100%; padding: 10px; margin: 8px 0; }
-    button { padding: 10px 16px; cursor: pointer; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0; }
+    button { cursor: pointer; }
     pre { background: #f3f3f3; padding: 10px; white-space: pre-wrap; }
+    h2 { margin-top: 24px; }
   </style>
 </head>
 <body>
-  <h1>🎬 ScriptSmith AI</h1>
-  <p>Generate video titles, scripts & thumbnail ideas.</p>
+  <h1>🎬 ScriptSmith AI – Enhanced</h1>
+  <p>Generate video titles, scripts & thumbnail ideas (Safe)</p>
 
-  <input id="topic" placeholder="Enter video topic (e.g. AI tools for creators)" />
+  <input id="topic" placeholder="Enter video topic" />
+  <label>Number of titles:</label>
+  <select id="numTitles">
+    <option value="1">1</option>
+    <option value="3" selected>3</option>
+    <option value="5">5</option>
+  </select>
+  <label>Number of scripts:</label>
+  <select id="numScripts">
+    <option value="1" selected>1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+  </select>
+
   <button onclick="generate()">Generate</button>
 
+  <h2>Output:</h2>
   <pre id="result">Output will appear here...</pre>
 
+  <h2>History:</h2>
+  <pre id="history">No history yet.</pre>
+
   <script>
-    const API_KEY = "sk-xxxx-yourkey-here"; // <-- Điền API key OpenAI của bạn
+    function updateHistory(text) {
+      let history = JSON.parse(localStorage.getItem("scriptHistory") || "[]");
+      history.unshift(text);
+      if (history.length > 20) history.pop(); // giữ max 20 items
+      localStorage.setItem("scriptHistory", JSON.stringify(history));
+      document.getElementById("history").textContent = history.join("\n\n---\n\n");
+    }
 
     async function generate() {
       const topic = document.getElementById("topic").value.trim();
+      const numTitles = document.getElementById("numTitles").value;
+      const numScripts = document.getElementById("numScripts").value;
+
       if (!topic) return alert("Enter a topic!");
 
       const resultEl = document.getElementById("result");
       resultEl.textContent = "Generating... ⏳";
 
-      const prompt = `You are a professional video content strategist. Generate video titles, scripts and thumbnail ideas for this topic in a concise and engaging way.`;
-
       try {
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        const res = await fetch("/api/generate", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${API_KEY}`
-          },
-          body: JSON.stringify({
-            model: "gpt-3.5-turbo",
-            messages: [
-              { role: "system", content: prompt },
-              { role: "user", content: "Topic: " + topic }
-            ],
-            temperature: 0.7
-          })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic, numTitles, numScripts })
         });
 
         if (!res.ok) {
@@ -58,11 +73,19 @@
         const text = data?.choices?.[0]?.message?.content || JSON.stringify(data, null, 2);
         resultEl.textContent = text;
 
+        updateHistory(text);
+
       } catch (err) {
         resultEl.textContent = "Error: " + err.message;
         console.error(err);
       }
     }
+
+    // load history on page load
+    document.addEventListener("DOMContentLoaded", () => {
+      const history = JSON.parse(localStorage.getItem("scriptHistory") || "[]");
+      document.getElementById("history").textContent = history.join("\n\n---\n\n");
+    });
   </script>
 </body>
 </html>
