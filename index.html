@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ScriptSmith AI</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 40px auto; }
+    textarea, input { width: 100%; padding: 10px; margin: 8px 0; }
+    button { padding: 10px 16px; cursor: pointer; }
+    pre { background: #f3f3f3; padding: 10px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>🎬 ScriptSmith</h1>
+  <p>Generate video titles, scripts & thumbnail ideas.</p>
+  <input id="topic" placeholder="Enter video topic (e.g. AI tools for creators)" />
+  <button onclick="generate()">Generate</button>
+  <pre id="result">Output will appear here...</pre>
+
+  <script>
+    async function generate() {
+      const topic = document.getElementById("topic").value.trim();
+      if (!topic) return alert("Enter a topic!");
+      document.getElementById("result").textContent = "Generating... ⏳";
+
+      const prompt = `You are a professional video content strategist... (same prompt ở trên nhưng viết ngắn gọn cho gọn file demo)`;
+
+      const res = await fetch("http://localhost:3000/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: prompt },
+            { role: "user", content: "Topic: " + topic },
+          ],
+        }),
+      });
+
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content || JSON.stringify(data, null, 2);
+      document.getElementById("result").textContent = text;
+    }
+  </script>
+</body>
+</html>
